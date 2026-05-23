@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TraderAI">
+<meta name="theme-color" content="#00e5ff">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>TraderAI Pro</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;800&display=swap');
+:root {
+  --bg:#060a0f; --panel:#0d1520; --border:#1a2a3a;
+  --accent:#00e5ff; --green:#00ff88; --red:#ff3355;
+  --yellow:#ffcc00; --text:#c8d8e8; --muted:#4a6070;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{background:var(--bg);color:var(--text);font-family:'Exo 2',sans-serif;min-height:100vh;overflow-x:hidden;padding-bottom:90px;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,229,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,0.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+.container{position:relative;z-index:1;max-width:480px;margin:0 auto;padding:16px;}
+
+/* INSTALL BANNER */
+.install-banner{background:linear-gradient(135deg,rgba(0,229,255,.15),rgba(0,229,255,.05));border:1.5px solid rgba(0,229,255,.4);border-radius:14px;padding:14px 16px;margin-bottom:16px;display:none;align-items:center;gap:12px;}
+.install-banner.show{display:flex;}
+.install-banner-text{flex:1;font-size:13px;color:var(--text);}
+.install-banner-text strong{color:var(--accent);display:block;margin-bottom:2px;}
+.btn-install{background:var(--accent);border:none;border-radius:10px;color:#000;font-family:'Exo 2',sans-serif;font-size:12px;font-weight:800;padding:8px 14px;cursor:pointer;white-space:nowrap;}
+.btn-close-banner{background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;padding:4px;}
+
+/* HEADER */
+.header{text-align:center;padding:16px 0 12px;}
+.logo{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--accent);letter-spacing:4px;opacity:.7;margin-bottom:4px;}
+.title{font-size:26px;font-weight:800;background:linear-gradient(135deg,#fff 0%,var(--accent) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.subtitle{font-size:11px;color:var(--muted);margin-top:3px;}
+
+/* BOTTOM NAV */
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:rgba(6,10,15,.95);border-top:1px solid var(--border);backdrop-filter:blur(10px);z-index:100;padding:8px 0 max(8px, env(safe-area-inset-bottom));}
+.nav-inner{display:grid;grid-template-columns:repeat(5,1fr);max-width:480px;margin:0 auto;}
+.nav-item{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px;cursor:pointer;color:var(--muted);transition:color .2s;}
+.nav-item.active{color:var(--accent);}
+.nav-icon{font-size:20px;}
+.nav-label{font-size:9px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;}
+
+/* PANELS */
+.panel{display:none;animation:fadeIn .3s ease;}
+.panel.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* SECTION TITLE */
+.section-title{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:3px;color:var(--accent);text-transform:uppercase;margin-bottom:12px;opacity:.8;}
+
+/* UPLOAD */
+.upload-area{border:1.5px dashed var(--border);border-radius:16px;padding:28px 20px;text-align:center;cursor:pointer;transition:all .3s;background:var(--panel);position:relative;overflow:hidden;margin-bottom:14px;}
+.upload-area::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(0,229,255,.05) 0%,transparent 70%);pointer-events:none;}
+.upload-area:hover,.upload-area.drag-over{border-color:var(--accent);background:rgba(0,229,255,.05);}
+.upload-area input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.upload-icon{font-size:40px;margin-bottom:8px;display:block;}
+.upload-text{font-size:14px;font-weight:600;color:#fff;margin-bottom:3px;}
+.upload-sub{font-size:11px;color:var(--muted);}
+
+/* PREVIEW */
+.preview-wrap{position:relative;margin-bottom:14px;border-radius:16px;overflow:hidden;border:1.5px solid var(--border);display:none;}
+.preview-wrap.show{display:block;}
+.preview-wrap img{width:100%;display:block;max-height:240px;object-fit:cover;}
+.preview-overlay{position:absolute;top:10px;right:10px;display:flex;gap:6px;}
+.btn-icon{background:rgba(6,10,15,.85);border:1px solid var(--border);color:#fff;width:34px;height:34px;border-radius:50%;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
+
+/* INDICATORS SELECTOR */
+.indicators-wrap{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:14px;}
+.ind-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.ind-title{font-size:12px;font-weight:600;color:var(--text);}
+.btn-select-all{font-size:11px;color:var(--accent);background:none;border:none;cursor:pointer;font-family:'Exo 2',sans-serif;}
+.ind-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.ind-item{border:1.5px solid var(--border);border-radius:10px;padding:10px 12px;cursor:pointer;transition:all .25s;display:flex;align-items:center;gap:8px;}
+.ind-item.selected{border-color:var(--accent);background:rgba(0,229,255,.08);}
+.ind-check{width:18px;height:18px;border-radius:5px;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:11px;transition:all .2s;flex-shrink:0;}
+.ind-item.selected .ind-check{background:var(--accent);border-color:var(--accent);color:#000;}
+.ind-info{flex:1;min-width:0;}
+.ind-name{font-size:12px;font-weight:600;color:var(--text);}
+.ind-desc{font-size:10px;color:var(--muted);margin-top:1px;}
+.ind-icon{font-size:18px;}
+
+/* PRESET BUTTONS */
+.preset-wrap{margin-bottom:14px;}
+.preset-label{font-size:11px;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:1px;}
+.preset-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.preset-btn{padding:10px 6px;background:var(--panel);border:1.5px solid var(--border);border-radius:10px;color:var(--muted);font-size:11px;font-weight:600;cursor:pointer;text-align:center;transition:all .25s;}
+.preset-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+/* BUTTONS */
+.btn-primary{width:100%;padding:16px;background:linear-gradient(135deg,#007acc,var(--accent));border:none;border-radius:14px;color:#000;font-family:'Exo 2',sans-serif;font-size:14px;font-weight:800;letter-spacing:1px;text-transform:uppercase;cursor:pointer;transition:all .3s;margin-bottom:10px;}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(0,229,255,.4);}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+.btn-danger{width:100%;padding:14px;background:rgba(255,51,85,.15);border:1.5px solid rgba(255,51,85,.4);border-radius:14px;color:var(--red);font-family:'Exo 2',sans-serif;font-size:13px;font-weight:700;cursor:pointer;transition:all .3s;margin-bottom:10px;}
+.btn-secondary{width:100%;padding:14px;background:transparent;border:1.5px solid var(--border);border-radius:14px;color:var(--text);font-family:'Exo 2',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:all .3s;}
+.btn-secondary:hover{border-color:var(--accent);color:var(--accent);}
+
+/* LOADING */
+.loading{display:none;text-align:center;padding:32px 20px;}
+.loading.show{display:block;}
+.scanner{width:64px;height:64px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 12px;position:relative;}
+.scanner::after{content:'📊';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:20px;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--accent);letter-spacing:2px;}
+.loading-step{font-size:11px;color:var(--muted);margin-top:8px;}
+
+/* RESULT */
+.result{display:none;margin-top:4px;animation:fadeIn .5s ease;}
+.result.show{display:block;}
+.signal-card{border-radius:16px;padding:20px;text-align:center;margin-bottom:12px;}
+.signal-card.buy{background:linear-gradient(135deg,rgba(0,255,136,.15),rgba(0,255,136,.05));border:1.5px solid rgba(0,255,136,.4);}
+.signal-card.sell{background:linear-gradient(135deg,rgba(255,51,85,.15),rgba(255,51,85,.05));border:1.5px solid rgba(255,51,85,.4);}
+.signal-card.wait{background:linear-gradient(135deg,rgba(255,204,0,.15),rgba(255,204,0,.05));border:1.5px solid rgba(255,204,0,.4);}
+.signal-emoji{font-size:44px;display:block;margin-bottom:6px;}
+.signal-label{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:4px;opacity:.7;}
+.signal-action{font-size:30px;font-weight:800;margin:3px 0;}
+.buy .signal-action{color:var(--green);} .sell .signal-action{color:var(--red);} .wait .signal-action{color:var(--yellow);}
+.signal-sub{font-size:11px;opacity:.7;margin-top:2px;}
+.timestamp{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--muted);text-align:center;margin-bottom:10px;}
+.filters-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}
+.filter-item{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:10px;display:flex;align-items:center;gap:8px;}
+.filter-icon{font-size:16px;}
+.filter-name{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;}
+.filter-status{font-size:12px;font-weight:600;margin-top:1px;}
+.filter-status.ok{color:var(--green);} .filter-status.fail{color:var(--red);} .filter-status.neutral{color:var(--yellow);}
+.analysis-panel{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:12px;}
+.panel-title{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:3px;color:var(--accent);text-transform:uppercase;margin-bottom:10px;opacity:.8;}
+.analysis-text{font-size:13px;line-height:1.7;color:var(--text);white-space:pre-wrap;}
+
+/* LIVE */
+.interval-wrap{margin-bottom:14px;}
+.interval-label{font-size:11px;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:1px;}
+.interval-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+.interval-btn{padding:10px 4px;background:var(--panel);border:1.5px solid var(--border);border-radius:10px;color:var(--muted);font-family:'Share Tech Mono',monospace;font-size:12px;cursor:pointer;text-align:center;transition:all .25s;}
+.interval-btn.active{border-color:var(--accent);color:var(--accent);background:rgba(0,229,255,.08);}
+.camera-wrap{position:relative;border-radius:16px;overflow:hidden;border:1.5px solid var(--border);margin-bottom:14px;background:#000;display:none;}
+.camera-wrap video{width:100%;display:block;max-height:260px;object-fit:cover;}
+.camera-canvas{display:none;}
+.live-overlay{position:absolute;top:0;left:0;right:0;padding:10px 14px;background:linear-gradient(to bottom,rgba(6,10,15,.8),transparent);display:flex;align-items:center;justify-content:space-between;}
+.live-badge{display:flex;align-items:center;gap:6px;font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--red);letter-spacing:2px;}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--red);animation:pulse 1s ease infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.live-timer{font-family:'Share Tech Mono',monospace;font-size:13px;color:var(--accent);}
+.live-status{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.live-status-text{font-size:12px;color:var(--text);}
+.live-status-count{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--accent);}
+
+/* HISTORY */
+.history-list{display:flex;flex-direction:column;gap:8px;}
+.history-item{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;align-items:center;gap:10px;cursor:pointer;transition:all .2s;}
+.history-item:hover{border-color:var(--accent);}
+.history-badge{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.history-badge.buy{background:rgba(0,255,136,.15);} .history-badge.sell{background:rgba(255,51,85,.15);} .history-badge.wait{background:rgba(255,204,0,.15);}
+.history-action{font-size:13px;font-weight:700;}
+.history-action.buy{color:var(--green);} .history-action.sell{color:var(--red);} .history-action.wait{color:var(--yellow);}
+.history-time{font-size:10px;color:var(--muted);margin-top:1px;}
+.history-summary{font-size:11px;color:var(--text);opacity:.7;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.history-empty{text-align:center;padding:40px 20px;color:var(--muted);font-size:13px;}
+.history-clear{width:100%;padding:12px;background:rgba(255,51,85,.1);border:1px solid rgba(255,51,85,.3);border-radius:10px;color:var(--red);font-size:12px;font-weight:600;cursor:pointer;margin-top:12px;font-family:'Exo 2',sans-serif;}
+
+/* SETTINGS */
+.settings-group{background:var(--panel);border:1px solid var(--border);border-radius:14px;margin-bottom:14px;overflow:hidden;}
+.settings-group-title{font-size:10px;color:var(--accent);letter-spacing:2px;text-transform:uppercase;padding:14px 16px 8px;font-family:'Share Tech Mono',monospace;opacity:.8;}
+.settings-item{padding:14px 16px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.settings-item:first-of-type{border-top:none;}
+.settings-info{flex:1;}
+.settings-name{font-size:13px;font-weight:600;color:var(--text);}
+.settings-desc{font-size:11px;color:var(--muted);margin-top:2px;}
+.toggle{width:44px;height:24px;background:var(--border);border-radius:12px;position:relative;cursor:pointer;transition:background .3s;flex-shrink:0;}
+.toggle.on{background:var(--accent);}
+.toggle::after{content:'';position:absolute;width:18px;height:18px;background:#fff;border-radius:50%;top:3px;left:3px;transition:transform .3s;}
+.toggle.on::after{transform:translateX(20px);}
+.settings-select{background:var(--panel2,#111c2a);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:6px 10px;font-size:12px;font-family:'Exo 2',sans-serif;}
+.version-text{text-align:center;font-size:11px;color:var(--muted);padding:8px;}
+
+.disclaimer{text-align:center;font-size:10px;color:var(--muted);padding:12px 0 4px;line-height:1.6;}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- INSTALL BANNER -->
+  <div class="install-banner" id="installBanner">
+    <div style="font-size:28px">📲</div>
+    <div class="install-banner-text">
+      <strong>Instalar TraderAI Pro</strong>
+      Adicione à tela inicial como um app
+    </div>
+    <button class="btn-install" id="btnInstall">Instalar</button>
+    <button class="btn-close-banner" onclick="closeBanner()">✕</button>
+  </div>
+
+  <div class="header">
+    <div class="logo">▸ Análise Técnica IA</div>
+    <div class="title">TraderAI Pro</div>
+    <div class="subtitle">Análise inteligente com seus indicadores</div>
+  </div>
+
+  <!-- ===== GALERIA ===== -->
+  <div class="panel active" id="panel-galeria">
+    <div class="section-title">▸ Selecionar Gráfico</div>
+
+    <div class="upload-area" id="uploadArea">
+      <input type="file" id="fileInput" accept="image/*">
+      <span class="upload-icon">📂</span>
+      <div class="upload-text">Abrir galeria / prints</div>
+      <div class="upload-sub">Selecione o print do gráfico</div>
+    </div>
+
+    <div class="preview-wrap" id="previewWrap">
+      <img id="previewImg" src="" alt="Gráfico">
+      <div class="preview-overlay">
+        <button class="btn-icon" id="btnRemove">✕</button>
+      </div>
+    </div>
+
+    <!-- INDICATORS -->
+    <div class="indicators-wrap" id="indicatorsWrap" style="display:none">
+      <div class="ind-header">
+        <div class="ind-title">🤖 Quais bots analisar?</div>
+        <button class="btn-select-all" onclick="selectAllIndicators()">Todos</button>
+      </div>
+
+      <div class="preset-wrap">
+        <div class="preset-label">Presets rápidos:</div>
+        <div class="preset-grid">
+          <div class="preset-btn" onclick="applyPreset('forex')">💱 Forex</div>
+          <div class="preset-btn" onclick="applyPreset('cripto')">🪙 Cripto</div>
+          <div class="preset-btn" onclick="applyPreset('acoes')">📈 Ações</div>
+        </div>
+      </div>
+
+      <div class="ind-grid" id="indGrid">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+
+    <button class="btn-primary" id="btnAnalyze" style="display:none" onclick="analyzeImage('galeria')">
+      🔍 Analisar com Bots Selecionados
+    </button>
+
+    <div class="loading" id="loading-galeria">
+      <div class="scanner"></div>
+      <div class="loading-text">ANALISANDO...</div>
+      <div class="loading-step" id="step-galeria">Lendo estrutura do gráfico...</div>
+    </div>
+
+    <div class="result" id="result-galeria"></div>
+    <button class="btn-secondary" id="btnNew" style="display:none" onclick="resetGaleria()">↩ Nova Análise</button>
+    <div class="disclaimer">⚠️ Análise educacional. Opere com gerenciamento de risco.</div>
+  </div>
+
+  <!-- ===== AO VIVO ===== -->
+  <div class="panel" id="panel-camera">
+    <div class="section-title">▸ Câmera ao Vivo</div>
+
+    <div class="interval-wrap">
+      <div class="interval-label">⏱ Analisar a cada:</div>
+      <div class="interval-grid">
+        <div class="interval-btn active" onclick="setIntervalSecs(10)" data-val="10">10s</div>
+        <div class="interval-btn" onclick="setIntervalSecs(20)" data-val="20">20s</div>
+        <div class="interval-btn" onclick="setIntervalSecs(30)" data-val="30">30s</div>
+        <div class="interval-btn" onclick="setIntervalSecs(60)" data-val="60">1min</div>
+      </div>
+    </div>
+
+    <!-- INDICATORS for live -->
+    <div class="indicators-wrap">
+      <div class="ind-header">
+        <div class="ind-title">🤖 Bots ativos no ao vivo</div>
+        <button class="btn-select-all" onclick="selectAllIndicators('live')">Todos</button>
+      </div>
+      <div class="ind-grid" id="indGridLive"></div>
+    </div>
+
+    <div class="camera-wrap" id="cameraWrap">
+      <video id="video" autoplay playsinline muted></video>
+      <canvas class="camera-canvas" id="canvas"></canvas>
+      <div class="live-overlay">
+        <div class="live-badge"><div class="live-dot"></div>AO VIVO</div>
+        <div class="live-timer" id="liveTimer">--</div>
+      </div>
+    </div>
+
+    <button class="btn-primary" id="btnStartLive" onclick="startLive()">📷 Iniciar Câmera ao Vivo</button>
+    <button class="btn-danger" id="btnStopLive" style="display:none" onclick="stopLive()">⏹ Parar Câmera</button>
+
+    <div class="live-status" id="liveStatus" style="display:none">
+      <div class="live-status-text" id="liveStatusText">Aguardando análise...</div>
+      <div class="live-status-count" id="liveCount">0 análises</div>
+    </div>
+
+    <div class="loading" id="loading-camera">
+      <div class="scanner"></div>
+      <div class="loading-text">ANALISANDO...</div>
+      <div class="loading-step" id="step-camera">Capturando frame...</div>
+    </div>
+
+    <div class="result" id="result-camera"></div>
+    <div class="disclaimer">⚠️ Aponte a câmera para a tela do app de trading.</div>
+  </div>
+
+  <!-- ===== HISTÓRICO ===== -->
+  <div class="panel" id="panel-historico">
+    <div class="section-title">▸ Histórico de Análises</div>
+    <div id="historyList" class="history-list">
+      <div class="history-empty">📭 Nenhuma análise ainda.</div>
+    </div>
+  </div>
+
+  <!-- ===== BOTS ===== -->
+  <div class="panel" id="panel-bots">
+    <div class="section-title">▸ Seus Bots / Indicadores</div>
+
+    <div class="settings-group">
+      <div class="settings-group-title">Bots Disponíveis</div>
+      <div id="botsList"></div>
+    </div>
+
+    <div class="settings-group">
+      <div class="settings-group-title">Adicionar Bot Personalizado</div>
+      <div style="padding:14px 16px;">
+        <input id="botNameInput" placeholder="Nome do bot (ex: V1 Forex)" style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:10px 12px;font-size:13px;font-family:'Exo 2',sans-serif;margin-bottom:8px;">
+        <input id="botDescInput" placeholder="Descrição (ex: Pullback + EMA)" style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:10px 12px;font-size:13px;font-family:'Exo 2',sans-serif;margin-bottom:10px;">
+        <button class="btn-primary" style="margin-bottom:0" onclick="addCustomBot()">+ Adicionar Bot</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== CONFIGURAÇÕES ===== -->
+  <div class="panel" id="panel-config">
+    <div class="section-title">▸ Configurações</div>
+
+    <div class="settings-group">
+      <div class="settings-group-title">Análise</div>
+      <div class="settings-item">
+        <div class="settings-info">
+          <div class="settings-name">Idioma da análise</div>
+          <div class="settings-desc">Idioma do texto explicativo</div>
+        </div>
+        <select class="settings-select" id="settingLang">
+          <option value="pt">Português</option>
+          <option value="en">English</option>
+          <option value="es">Español</option>
+        </select>
+      </div>
+      <div class="settings-item">
+        <div class="settings-info">
+          <div class="settings-name">Análise detalhada</div>
+          <div class="settings-desc">Texto mais longo e explicativo</div>
+        </div>
+        <div class="toggle on" id="toggleDetailed" onclick="toggleSetting('detailed')"></div>
+      </div>
+      <div class="settings-item">
+        <div class="settings-info">
+          <div class="settings-name">Salvar histórico</div>
+          <div class="settings-desc">Guardar análises anteriores</div>
+        </div>
+        <div class="toggle on" id="toggleHistory" onclick="toggleSetting('history')"></div>
+      </div>
+    </div>
+
+    <div class="settings-group">
+      <div class="settings-group-title">Ao Vivo</div>
+      <div class="settings-item">
+        <div class="settings-info">
+          <div class="settings-name">Vibrar ao sinalizar</div>
+          <div class="settings-desc">Vibração no BUY e SELL</div>
+        </div>
+        <div class="toggle on" id="toggleVibrate" onclick="toggleSetting('vibrate')"></div>
+      </div>
+      <div class="settings-item">
+        <div class="settings-info">
+          <div class="settings-name">Som ao sinalizar</div>
+          <div class="settings-desc">Bipe no BUY e SELL</div>
+        </div>
+        <div class="toggle" id="toggleSound" onclick="toggleSetting('sound')"></div>
+      </div>
+    </div>
+
+    <div class="settings-group">
+      <div class="settings-group-title">Dados</div>
+      <div class="settings-item">
+        <div class="settings-info">
+          <div class="settings-name">Limpar histórico</div>
+          <div class="settings-desc">Apaga todas as análises salvas</div>
+        </div>
+        <button onclick="clearHistory()" style="background:rgba(255,51,85,.15);border:1px solid rgba(255,51,85,.3);border-radius:8px;color:var(--red);padding:6px 12px;font-size:12px;cursor:pointer;font-family:'Exo 2',sans-serif;">Limpar</button>
+      </div>
+    </div>
+
+    <div class="version-text">TraderAI Pro v2.0 · Desenvolvido com IA</div>
+  </div>
+
+</div><!-- /container -->
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <div class="nav-inner">
+    <div class="nav-item active" onclick="switchTab('galeria')" id="nav-galeria">
+      <span class="nav-icon">🖼️</span>
+      <span class="nav-label">Galeria</span>
+    </div>
+    <div class="nav-item" onclick="switchTab('camera')" id="nav-camera">
+      <span class="nav-icon">📷</span>
+      <span class="nav-label">Ao Vivo</span>
+    </div>
+    <div class="nav-item" onclick="switchTab('historico')" id="nav-historico">
+      <span class="nav-icon">📋</span>
+      <span class="nav-label">Histórico</span>
+    </div>
+    <div class="nav-item" onclick="switchTab('bots')" id="nav-bots">
+      <span class="nav-icon">🤖</span>
+      <span class="nav-label">Bots</span>
+    </div>
+    <div class="nav-item" onclick="switchTab('config')" id="nav-config">
+      <span class="nav-icon">⚙️</span>
+      <span class="nav-label">Config</span>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== INDICATORS DATA =====
+const DEFAULT_INDICATORS = [
+  { id:'pullback', icon:'↩️', name:'V1 Pullback', desc:'Rompimento + retorno ao nível', selected:true, preset:{forex:true,cripto:true,acoes:true} },
+  { id:'candles', icon:'🕯️', name:'V2 Candles', desc:'Padrões HAM, ENG, STAR...', selected:true, preset:{forex:true,cripto:true,acoes:true} },
+  { id:'rsi', icon:'📊', name:'Filtro RSI', desc:'RSI < 55 compra / > 45 venda', selected:true, preset:{forex:true,cripto:true,acoes:true} },
+  { id:'volume', icon:'📦', name:'Filtro Volume', desc:'Volume 20% acima da média', selected:true, preset:{forex:true,cripto:false,acoes:true} },
+  { id:'ema', icon:'📈', name:'EMA 20/50', desc:'Tendência pelas médias móveis', selected:true, preset:{forex:true,cripto:true,acoes:true} },
+  { id:'v4', icon:'⚡', name:'V4 Completo', desc:'Todos os filtros juntos', selected:false, preset:{forex:true,cripto:false,acoes:false} }
+];
+
+let indicators = JSON.parse(localStorage.getItem('indicators') || 'null') || DEFAULT_INDICATORS;
+let liveIndicators = JSON.parse(localStorage.getItem('liveIndicators') || 'null') || DEFAULT_INDICATORS.map(i => ({...i}));
+let history = JSON.parse(localStorage.getItem('history') || '[]');
+let settings = JSON.parse(localStorage.getItem('settings') || '{"detailed":true,"history":true,"vibrate":true,"sound":false,"lang":"pt"}');
+let imageBase64 = null;
+let liveStream = null;
+let liveIntervalSecs = 10;
+let liveCountdownTimer = null;
+let liveAnalysisCount = 0;
+let isAnalyzing = false;
+let deferredPrompt = null;
+
+// ===== PWA INSTALL =====
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('installBanner').classList.add('show');
+});
+
+document.getElementById('btnInstall').addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  if (outcome === 'accepted') closeBanner();
+  deferredPrompt = null;
+});
+
+function closeBanner() {
+  document.getElementById('installBanner').classList.remove('show');
+}
+
+window.addEventListener('appinstalled', () => closeBanner());
+
+// SERVICE WORKER
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+// ===== TABS =====
+function switchTab(tab) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('panel-' + tab).classList.add('active');
+  document.getElementById('nav-' + tab).classList.add('active');
+  if (tab === 'historico') renderHistory();
+  if (tab === 'bots') renderBotsList();
+  if (tab === 'config') renderSettings();
+}
+
+// ===== INDICATORS =====
+function renderIndicators(targetId, arr) {
+  const grid = document.getElementById(targetId);
+  if (!grid) return;
+  grid.innerHTML = arr.map((ind, i) => `
+    <div class="ind-item ${ind.selected ? 'selected' : ''}" onclick="toggleIndicator(${i},'${targetId}')">
+      <span class="ind-icon">${ind.icon}</span>
+      <div class="ind-info">
+        <div class="ind-name">${ind.name}</div>
+        <div class="ind-desc">${ind.desc}</div>
+      </div>
+      <div class="ind-check">${ind.selected ? '✓' : ''}</div>
+    </div>
+  `).join('');
+}
+
+function toggleIndicator(i, gridId) {
+  const arr = gridId === 'indGridLive' ? liveIndicators : indicators;
+  arr[i].selected = !arr[i].selected;
+  saveIndicators();
+  renderIndicators(gridId, arr);
+}
+
+function selectAllIndicators(mode) {
+  const arr = mode === 'live' ? liveIndicators : indicators;
+  const gridId = mode === 'live' ? 'indGridLive' : 'indGrid';
+  const allSelected = arr.every(i => i.selected);
+  arr.forEach(i => i.selected = !allSelected);
+  saveIndicators();
+  renderIndicators(gridId, arr);
+}
+
+function applyPreset(preset) {
+  indicators.forEach(i => { i.selected = i.preset[preset] || false; });
+  saveIndicators();
+  renderIndicators('indGrid', indicators);
+}
+
+function saveIndicators() {
+  localStorage.setItem('indicators', JSON.stringify(indicators));
+  localStorage.setItem('liveIndicators', JSON.stringify(liveIndicators));
+}
+
+// ===== BOTS LIST =====
+function renderBotsList() {
+  const list = document.getElementById('botsList');
+  list.innerHTML = indicators.map((ind, i) => `
+    <div class="settings-item">
+      <div class="settings-info">
+        <div class="settings-name">${ind.icon} ${ind.name}</div>
+        <div class="settings-desc">${ind.desc}</div>
+      </div>
+      ${i >= DEFAULT_INDICATORS.length ? `<button onclick="removeBot(${i})" style="background:rgba(255,51,85,.15);border:1px solid rgba(255,51,85,.3);border-radius:6px;color:var(--red);padding:4px 8px;font-size:11px;cursor:pointer;">✕</button>` : '<span style="font-size:11px;color:var(--muted)">Padrão</span>'}
+    </div>
+  `).join('');
+}
+
+function addCustomBot() {
+  const name = document.getElementById('botNameInput').value.trim();
+  const desc = document.getElementById('botDescInput').value.trim();
+  if (!name) { alert('Digite o nome do bot'); return; }
+  const newBot = { id: 'custom_' + Date.now(), icon: '🔧', name, desc: desc || 'Bot personalizado', selected: true, preset: {forex:true,cripto:true,acoes:true} };
+  indicators.push(newBot);
+  liveIndicators.push({...newBot});
+  saveIndicators();
+  document.getElementById('botNameInput').value = '';
+  document.getElementById('botDescInput').value = '';
+  renderBotsList();
+  renderIndicators('indGrid', indicators);
+  renderIndicators('indGridLive', liveIndicators);
+}
+
+function removeBot(i) {
+  indicators.splice(i, 1);
+  liveIndicators.splice(i, 1);
+  saveIndicators();
+  renderBotsList();
+}
+
+// ===== SETTINGS =====
+function renderSettings() {
+  document.getElementById('settingLang').value = settings.lang || 'pt';
+  ['detailed','history','vibrate','sound'].forEach(k => {
+    const el = document.getElementById('toggle' + k.charAt(0).toUpperCase() + k.slice(1));
+    if (el) el.className = 'toggle' + (settings[k] ? ' on' : '');
+  });
+}
+
+function toggleSetting(key) {
+  settings[key] = !settings[key];
+  localStorage.setItem('settings', JSON.stringify(settings));
+  renderSettings();
+}
+
+document.getElementById('settingLang').addEventListener('change', e => {
+  settings.lang = e.target.value;
+  localStorage.setItem('settings', JSON.stringify(settings));
+});
+
+// ===== GALERIA =====
+const fileInput = document.getElementById('fileInput');
+const uploadArea = document.getElementById('uploadArea');
+
+fileInput.addEventListener('change', e => { if (e.target.files[0]) loadImageFile(e.target.files[0]); });
+
+uploadArea.addEventListener('dragover', e => { e.preventDefault(); uploadArea.classList.add('drag-over'); });
+uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('drag-over'));
+uploadArea.addEventListener('drop', e => {
+  e.preventDefault(); uploadArea.classList.remove('drag-over');
+  const f = e.dataTransfer.files[0];
+  if (f && f.type.startsWith('image/')) loadImageFile(f);
+});
+
+function loadImageFile(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    imageBase64 = e.target.result.split(',')[1];
+    document.getElementById('previewImg').src = e.target.result;
+    uploadArea.style.display = 'none';
+    document.getElementById('previewWrap').classList.add('show');
+    document.getElementById('indicatorsWrap').style.display = 'block';
+    document.getElementById('btnAnalyze').style.display = 'block';
+    renderIndicators('indGrid', indicators);
+    document.getElementById('result-galeria').classList.remove('show');
+    document.getElementById('btnNew').style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+}
+
+document.getElementById('btnRemove').addEventListener('click', resetGaleria);
+
+function resetGaleria() {
+  imageBase64 = null;
+  fileInput.value = '';
+  document.getElementById('previewImg').src = '';
+  uploadArea.style.display = '';
+  document.getElementById('previewWrap').classList.remove('show');
+  document.getElementById('indicatorsWrap').style.display = 'none';
+  document.getElementById('btnAnalyze').style.display = 'none';
+  document.getElementById('btnNew').style.display = 'none';
+  document.getElementById('loading-galeria').classList.remove('show');
+  document.getElementById('result-galeria').classList.remove('show');
+}
+
+// ===== INTERVAL =====
+function setIntervalSecs(val) {
+  liveIntervalSecs = val;
+  document.querySelectorAll('.interval-btn').forEach(b => {
+    b.classList.toggle('active', parseInt(b.dataset.val) === val);
+  });
+}
+
+// ===== LIVE CAMERA =====
+async function startLive() {
+  try {
+    liveStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode:'environment' } });
+    document.getElementById('video').srcObject = liveStream;
+    document.getElementById('cameraWrap').style.display = 'block';
+    document.getElementById('btnStartLive').style.display = 'none';
+    document.getElementById('btnStopLive').style.display = 'block';
+    document.getElementById('liveStatus').style.display = 'flex';
+    liveAnalysisCount = 0;
+    renderIndicators('indGridLive', liveIndicators);
+    startLiveCountdown();
+  } catch(e) { alert('Não foi possível acessar a câmera. Verifique as permissões.'); }
+}
+
+function stopLive() {
+  if (liveStream) { liveStream.getTracks().forEach(t => t.stop()); liveStream = null; }
+  clearInterval(liveCountdownTimer);
+  document.getElementById('cameraWrap').style.display = 'none';
+  document.getElementById('btnStartLive').style.display = 'block';
+  document.getElementById('btnStopLive').style.display = 'none';
+  document.getElementById('liveStatus').style.display = 'none';
+  document.getElementById('liveTimer').textContent = '--';
+}
+
+function startLiveCountdown() {
+  let cd = liveIntervalSecs;
+  document.getElementById('liveTimer').textContent = cd + 's';
+  clearInterval(liveCountdownTimer);
+  liveCountdownTimer = setInterval(() => {
+    cd--;
+    document.getElementById('liveTimer').textContent = cd + 's';
+    if (cd <= 0) { cd = liveIntervalSecs; captureAndAnalyze(); }
+  }, 1000);
+}
+
+function captureFrame() {
+  const v = document.getElementById('video');
+  const c = document.getElementById('canvas');
+  c.width = v.videoWidth || 640; c.height = v.videoHeight || 480;
+  c.getContext('2d').drawImage(v, 0, 0);
+  return c.toDataURL('image/jpeg', 0.85).split(',')[1];
+}
+
+async function captureAndAnalyze() {
+  if (isAnalyzing) return;
+  document.getElementById('liveStatusText').textContent = 'Analisando frame...';
+  await analyzeBase64(captureFrame(), 'camera', liveIndicators);
+  liveAnalysisCount++;
+  document.getElementById('liveCount').textContent = liveAnalysisCount + ' análises';
+  document.getElementById('liveStatusText').textContent = 'Última: ' + new Date().toLocaleTimeString('pt-BR');
+}
+
+// ===== ANALYZE =====
+const STEPS = ['Lendo estrutura...','Identificando EMAs...','Analisando candles...','Verificando RSI e volume...','Calculando sinal...'];
+
+async function analyzeImage(source) {
+  if (!imageBase64) return;
+  document.getElementById('btnAnalyze').style.display = 'none';
+  document.getElementById('previewWrap').classList.remove('show');
+  await analyzeBase64(imageBase64, source, indicators);
+  document.getElementById('btnNew').style.display = 'block';
+}
+
+function buildPrompt(inds) {
+  const selected = inds.filter(i => i.selected).map(i => i.name);
+  const lang = settings.lang === 'en' ? 'English' : settings.lang === 'es' ? 'español' : 'português';
+  const detail = settings.detailed ? '5 a 7 frases' : '2 a 3 frases';
+  return `Você é um analista técnico especialista em day trade. Analise este gráfico de trading.
+Bots/indicadores para considerar nesta análise: ${selected.join(', ')}.
+Responda SOMENTE em JSON válido, sem texto fora do JSON, sem markdown.
+O campo "resumo" deve ser em ${lang} com ${detail}.
+
+JSON exato:
+{
+  "sinal": "BUY" ou "SELL" ou "WAIT",
+  "forca": "FORTE" ou "MODERADO" ou "FRACO",
+  "tendencia": "ALTA" ou "BAIXA" ou "LATERAL",
+  "candle": "padrão identificado ou Indefinido",
+  "rsi": "FAVORÁVEL" ou "DESFAVORÁVEL" ou "NÃO VISÍVEL",
+  "volume": "ALTO" ou "BAIXO" ou "NÃO VISÍVEL",
+  "pullback": "SIM" ou "NÃO" ou "PARCIAL",
+  "bots_usados": ["lista dos bots que influenciaram o sinal"],
+  "resumo": "explicação do sinal",
+  "atencao": "risco importante ou string vazia"
+}`;
+}
+
+async function analyzeBase64(b64, source, inds) {
+  isAnalyzing = true;
+  const loadEl = document.getElementById('loading-' + source);
+  const resEl = document.getElementById('result-' + source);
+  const stepEl = document.getElementById('step-' + source);
+
+  loadEl.classList.add('show');
+  resEl.classList.remove('show');
+
+  let s = 0;
+  const si = setInterval(() => { if (s < STEPS.length) stepEl.textContent = STEPS[s++]; }, 900);
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role:'user', content:[
+          { type:'image', source:{ type:'base64', media_type:'image/jpeg', data:b64 } },
+          { type:'text', text: buildPrompt(inds) }
+        ]}]
+      })
+    });
+
+    clearInterval(si);
+    const data = await resp.json();
+    const text = data.content.map(i => i.text || '').join('');
+    const parsed = JSON.parse(text.replace(/```json|```/g,'').trim());
+    parsed._time = new Date().toLocaleTimeString('pt-BR');
+    parsed._bots = inds.filter(i => i.selected).map(i => i.name);
+
+    if (settings.history) {
+      history.unshift(parsed);
+      if (history.length > 30) history.pop();
+      localStorage.setItem('history', JSON.stringify(history));
+    }
+
+    if (parsed.sinal !== 'WAIT') {
+      if (settings.vibrate && navigator.vibrate) navigator.vibrate([200, 100, 200]);
+      if (settings.sound) playBeep(parsed.sinal === 'BUY');
+    }
+
+    renderResult(parsed, resEl);
+    loadEl.classList.remove('show');
+    resEl.classList.add('show');
+
+  } catch(err) {
+    clearInterval(si);
+    loadEl.classList.remove('show');
+    if (source === 'galeria') {
+      document.getElementById('btnAnalyze').style.display = 'block';
+      document.getElementById('previewWrap').classList.add('show');
+    }
+    console.error(err);
+    alert('Erro ao analisar. Verifique sua conexão.');
+  }
+  isAnalyzing = false;
+}
+
+function playBeep(isBuy) {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.frequency.value = isBuy ? 880 : 440;
+    o.type = 'sine';
+    g.gain.setValueAtTime(0.3, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+    o.start(ctx.currentTime);
+    o.stop(ctx.currentTime + 0.5);
+  } catch(e) {}
+}
+
+function renderResult(d, container) {
+  const isBuy = d.sinal === 'BUY', isSell = d.sinal === 'SELL';
+  const cls = isBuy ? 'buy' : isSell ? 'sell' : 'wait';
+  const emoji = isBuy ? '🟢' : isSell ? '🔴' : '🟡';
+  const action = isBuy ? 'COMPRAR' : isSell ? 'VENDER' : 'AGUARDAR';
+  const sub = (isBuy || isSell) ? `Sinal ${d.forca} — Entre na próxima vela` : 'Aguarde melhor configuração';
+
+  const filters = [
+    { icon:'📈', name:'Tendência', value:d.tendencia, ok:d.tendencia!=='LATERAL' },
+    { icon:'🕯️', name:'Candle', value:d.candle, ok:d.candle!=='Indefinido' },
+    { icon:'📊', name:'RSI', value:d.rsi, ok:d.rsi==='FAVORÁVEL' },
+    { icon:'📦', name:'Volume', value:d.volume, ok:d.volume==='ALTO' },
+    { icon:'↩️', name:'Pullback', value:d.pullback, ok:d.pullback==='SIM' },
+    { icon:'💪', name:'Força', value:d.forca, ok:d.forca==='FORTE' }
+  ];
+
+  const botsHTML = d._bots && d._bots.length ? `
+    <div class="analysis-panel" style="margin-bottom:12px">
+      <div class="panel-title">▸ Bots Utilizados</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">
+        ${d._bots.map(b => `<span style="background:rgba(0,229,255,.1);border:1px solid rgba(0,229,255,.3);border-radius:6px;padding:4px 8px;font-size:11px;color:var(--accent)">${b}</span>`).join('')}
+      </div>
+    </div>` : '';
+
+  let analysis = d.resumo;
+  if (d.atencao) analysis += `\n\n⚠️ ${d.atencao}`;
+
+  container.innerHTML = `
+    <div class="signal-card ${cls}">
+      <span class="signal-emoji">${emoji}</span>
+      <div class="signal-label">SINAL DETECTADO</div>
+      <div class="signal-action">${action}</div>
+      <div class="signal-sub">${sub}</div>
+    </div>
+    <div class="timestamp">🕐 ${d._time}</div>
+    <div class="filters-grid">${filters.map(f => `
+      <div class="filter-item">
+        <span class="filter-icon">${f.icon}</span>
+        <div class="filter-info">
+          <div class="filter-name">${f.name}</div>
+          <div class="filter-status ${f.ok?'ok':f.value==='NÃO VISÍVEL'?'neutral':'fail'}">${f.value}</div>
+        </div>
+      </div>`).join('')}</div>
+    ${botsHTML}
+    <div class="analysis-panel">
+      <div class="panel-title">▸ Análise Detalhada</div>
+      <div class="analysis-text">${analysis}</div>
+    </div>`;
+}
+
+// ===== HISTORY =====
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  if (!history.length) {
+    list.innerHTML = '<div class="history-empty">📭 Nenhuma análise ainda.<br>Faça sua primeira análise!</div>';
+    return;
+  }
+  const cls = s => s==='BUY'?'buy':s==='SELL'?'sell':'wait';
+  const emoji = s => s==='BUY'?'🟢':s==='SELL'?'🔴':'🟡';
+  const action = s => s==='BUY'?'COMPRAR':s==='SELL'?'VENDER':'AGUARDAR';
+  list.innerHTML = history.map((h,i) => `
+    <div class="history-item" onclick="showHistoryDetail(${i})">
+      <div class="history-badge ${cls(h.sinal)}">${emoji(h.sinal)}</div>
+      <div style="flex:1;min-width:0">
+        <div class="history-action ${cls(h.sinal)}">${action(h.sinal)} — ${h.forca}</div>
+        <div class="history-time">🕐 ${h._time} · ${h.tendencia}</div>
+        <div class="history-summary">${(h.resumo||'').substring(0,55)}...</div>
+      </div>
+    </div>`).join('') +
+    `<button class="history-clear" onclick="clearHistory()">🗑️ Limpar Histórico</button>`;
+}
+
+function showHistoryDetail(i) {
+  switchTab('galeria');
+  resetGaleria();
+  const resEl = document.getElementById('result-galeria');
+  renderResult(history[i], resEl);
+  resEl.classList.add('show');
+  document.getElementById('btnNew').style.display = 'block';
+}
+
+function clearHistory() {
+  if (confirm('Apagar todo o histórico?')) {
+    history = [];
+    localStorage.removeItem('history');
+    renderHistory();
+  }
+}
+
+// ===== INIT =====
+renderIndicators('indGrid', indicators);
+renderIndicators('indGridLive', liveIndicators);
+renderSettings();
+</script>
+</body>
+</html>
